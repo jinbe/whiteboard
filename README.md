@@ -29,9 +29,9 @@ Whiteboard is a simple place to draw, paste images, make notes, and organise pro
 
 Your boards save on your Mac. There is no account to create, subscription to manage, or cloud service to set up.
 
-[![Animated Whiteboard demo: moving a note, handwriting hello, lasso selection, and text conversion](docs/screenshots/demo.gif)](https://raw.githubusercontent.com/sirsjg/whiteboard/main/docs/screenshots/demo.mp4)
+[![Whiteboard with a single green squiggle, with an iPhone inset at the bottom right showing the same drawing](docs/screenshots/sync.png)](docs/screenshots/sync.png)
 
-<p align="center"><sub>A screen recording of the app in use. <a href="https://raw.githubusercontent.com/sirsjg/whiteboard/main/docs/screenshots/demo.mp4">Download the MP4</a> · <a href="docs/screenshots/board.png">View a still image</a></sub></p>
+<p align="center"><sub>The same board on Mac and iPhone, synced over the local network.</sub></p>
 
 ## What you can do
 

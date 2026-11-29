@@ -80,8 +80,8 @@ jobs:
           EXPECTED_TARGET: ${{ matrix.arch }}
         run: |
           test "$(rustc -vV | sed -n 's/^host: //p')" = "$EXPECTED_TARGET"
-      - name: Build app and DMG
-        run: npm run desktop:build -- --config src-tauri/tauri.ci.conf.json --bundles app,dmg
+      - name: Build app
+        run: npm run desktop:build -- --config src-tauri/tauri.ci.conf.json --bundles app
       - name: Import release signing credentials
         if: startsWith(github.ref, 'refs/tags/v')
         env:
@@ -98,10 +98,12 @@ jobs:
         run: codesign --verify --deep --strict --verbose=2 src-tauri/target/release/bundle/macos/Whiteboard.app
       - name: Smoke-test packaged server
         run: npm run desktop:test
-      - name: Notarize and staple release app and DMG
+      - name: Notarize and staple release app
         if: startsWith(github.ref, 'refs/tags/v')
         run: npm run desktop:notarize
-      - name: Package downloads and checksums
+      - name: Package Homebrew archive and checksums
+        env:
+          WHITEBOARD_REQUIRE_NOTARIZATION: ${{ startsWith(github.ref, 'refs/tags/v') }}
         run: npm run desktop:package
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -132,6 +134,13 @@ jobs:
           pattern: Whiteboard-*
           path: release-assets
           merge-multiple: true
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Validate notarized archives and generate Homebrew metadata
+        run: node scripts/generate-homebrew-manifest.mjs
       - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -141,4 +150,4 @@ jobs:
         run: |
           args=(--verify-tag --title "Whiteboard $RELEASE_TAG" --generate-notes)
           if [[ "$IS_PRERELEASE" == "true" ]]; then args+=(--prerelease); fi
-          gh release create "$RELEASE_TAG" "${args[@]}" release-assets/*
+          gh release create "$RELEASE_TAG" "${args[@]}" release-assets/*.zip release-assets/SHA256SUMS-*.txt release-assets/whiteboard-homebrew.json

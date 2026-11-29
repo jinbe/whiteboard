@@ -1,6 +1,6 @@
 import { promises as fs } from "node:fs";
 import path from "node:path";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { readVersions, validateVersions } from "./version.mjs";
 const version = validateVersions(await readVersions(process.cwd()));
@@ -20,40 +20,63 @@ const app = path.resolve(
   "src-tauri/target/release/bundle/macos/Whiteboard.app",
 );
 await fs.access(app);
+const notarized = process.env.WHITEBOARD_REQUIRE_NOTARIZATION === "true";
+let teamId = null;
+if (notarized) {
+  execFileSync("codesign", ["--verify", "--deep", "--strict", app], {
+    stdio: "inherit",
+  });
+  const signature = spawnSync("codesign", ["--display", "--verbose=4", app], {
+    encoding: "utf8",
+  });
+  teamId = signature.stderr.match(/^TeamIdentifier=(.+)$/m)?.[1];
+  if (
+    signature.status !== 0 ||
+    teamId !== "Y35XDMQK6U" ||
+    !signature.stderr.includes("runtime") ||
+    !signature.stderr.includes("Timestamp=")
+  )
+    throw new Error(
+      "Release app is missing its expected Developer ID, hardened runtime, or timestamp.",
+    );
+  execFileSync("xcrun", ["stapler", "validate", app], { stdio: "inherit" });
+  execFileSync("spctl", ["--assess", "--type", "execute", "--verbose=2", app], {
+    stdio: "inherit",
+  });
+}
 await fs.mkdir(output, { recursive: true });
+const name = stem + ".zip";
 execFileSync("ditto", [
   "-c",
   "-k",
   "--sequesterRsrc",
   "--keepParent",
   app,
-  path.join(output, stem + ".zip"),
+  path.join(output, name),
 ]);
-const dmgs = (await fs.readdir("src-tauri/target/release/bundle/dmg")).filter(
-  (name) =>
-    name.startsWith("Whiteboard_" + version + "_") && name.endsWith(".dmg"),
-);
-if (dmgs.length !== 1)
-  throw new Error(
-    "Expected one DMG for this version; build with --bundles app,dmg.",
-  );
-await fs.copyFile(
-  path.join("src-tauri/target/release/bundle/dmg", dmgs[0]),
-  path.join(output, stem + ".dmg"),
-);
-const checksums = [];
-for (const ext of ["dmg", "zip"]) {
-  const name = stem + "." + ext;
-  checksums.push(
-    createHash("sha256")
-      .update(await fs.readFile(path.join(output, name)))
-      .digest("hex") +
-      "  " +
-      name,
-  );
-}
+const sha256 = createHash("sha256")
+  .update(await fs.readFile(path.join(output, name)))
+  .digest("hex");
 await fs.writeFile(
   path.join(output, `SHA256SUMS-macos-${arch}.txt`),
-  checksums.join("\n") + "\n",
+  `${sha256}  ${name}\n`,
 );
-console.log("Packaged " + stem + " with SHA-256 checksums.");
+await fs.writeFile(
+  path.join(output, stem + ".json"),
+  JSON.stringify(
+    {
+      schemaVersion: 1,
+      version,
+      architecture: arch,
+      name,
+      sha256,
+      notarized,
+      teamId,
+    },
+    null,
+    2,
+  ) + "\n",
+);
+console.log(
+  `Packaged ${name} with checksum and signing receipt (notarized: ${notarized}).`,
+);

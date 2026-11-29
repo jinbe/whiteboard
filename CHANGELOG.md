@@ -4,6 +4,11 @@ Whiteboard follows Semantic Versioning. Version 0.x is early development.
 
 ## Unreleased
 
+- Prepared a personal Homebrew tap for installation and version updates, with owner-reviewed cask changes.
+- Replaced DMG packaging with notarized app ZIPs and verified metadata for Homebrew.
+- Withdrew the original ad-hoc-signed v0.1.0 installer downloads.
+- Updated the live-sync animation with a sharper zigzag scribble.
+
 - Developer ID signing and Apple notarization pipeline for versioned macOS releases, including signed Node and Vision helpers.
 - Gatekeeper and notarization ticket checks before release publication.
 - Runtime smoke tests exercise binaries from the built app bundle.

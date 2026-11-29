@@ -8,7 +8,7 @@
 
 <p align="center">
   <a href="https://github.com/sirsjg/whiteboard/actions/workflows/ci.yml"><img src="https://github.com/sirsjg/whiteboard/actions/workflows/ci.yml/badge.svg" alt="Build status" /></a>
-  <a href="https://github.com/sirsjg/whiteboard/releases/latest"><img src="https://img.shields.io/github/v/release/sirsjg/whiteboard?color=53685a" alt="Latest release" /></a>
+  <a href="https://github.com/sirsjg/homebrew-whiteboard"><img src="https://img.shields.io/badge/Homebrew-preparing-53685a?logo=homebrew&amp;logoColor=white" alt="Homebrew tap being prepared" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/github/license/sirsjg/whiteboard?color=53685a" alt="MIT license" /></a>
   <img src="https://img.shields.io/badge/macOS-13.5%2B-111827?logo=apple&logoColor=white" alt="macOS 13.5 or later" />
   <img src="https://img.shields.io/badge/Apple_Silicon_%2B_Intel-supported-53685a" alt="Apple Silicon and Intel builds" />
@@ -19,7 +19,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/sirsjg/whiteboard/releases/latest">Download for Mac</a> ·
+  <a href="https://github.com/sirsjg/homebrew-whiteboard">Homebrew tap</a> ·
   <a href="#get-started">Get started</a> ·
   <a href="docs/guide.md">User guide</a> ·
   <a href="https://github.com/sirsjg/whiteboard/issues">Report a bug</a>
@@ -29,7 +29,7 @@ Whiteboard is a simple place to draw, paste images, make notes, and organise pro
 
 Your boards save on your Mac. There is no account to create, subscription to manage, or cloud service to set up.
 
-[![A green squiggle drawn on Whiteboard appears live on the iPhone inset at the bottom right](docs/screenshots/sync.gif)](docs/screenshots/sync.png)
+[![A dark zigzag scribble drawn on Whiteboard appears live on the iPhone inset at the bottom right](docs/screenshots/sync.gif)](docs/screenshots/sync.png)
 
 <p align="center"><sub>Live drawing on the same board, synced over the local network. <a href="docs/screenshots/sync.png">View still image</a>.</sub></p>
 
@@ -45,12 +45,24 @@ Your boards save on your Mac. There is no account to create, subscription to man
 
 ## Get started
 
-1. Open the [latest release](https://github.com/sirsjg/whiteboard/releases/latest).
-2. Download the **Apple Silicon** DMG for an M-series Mac, or **Intel** DMG for an Intel Mac.
-3. Open the DMG and drag **Whiteboard.app** into Applications.
-4. Launch Whiteboard and start drawing. Boards save automatically.
+Installation is moving to the personal [Homebrew tap](https://github.com/sirsjg/homebrew-whiteboard). **The tap is prepared and waiting for the first signed, Apple-notarized release.** The original v0.1.0 installer downloads have been withdrawn.
 
-Releases also include ZIP archives and SHA-256 checksums. The initial **v0.1.0** builds use ad-hoc signing and are not Apple-notarized; macOS may require **Open Anyway** in Privacy & Security on first launch. The release pipeline now supports Developer ID signing and Apple notarization once its credentials are configured. Only download builds from this repository's releases. See [installation notes](docs/guide.md#mac-app) for details.
+Once the first cask is published:
+
+```sh
+brew install --cask sirsjg/whiteboard/whiteboard
+```
+
+Quit Whiteboard before updating, then run:
+
+```sh
+brew update
+brew upgrade --cask sirsjg/whiteboard/whiteboard
+```
+
+Homebrew chooses the Apple Silicon or Intel build and installs `Whiteboard.app` in Applications. Updating the app preserves your boards. If you have an old manual copy, quit it and move that app bundle to the Trash before switching; keep your Application Support data.
+
+Homebrew manages installation and version updates. Developer ID signing and Apple notarization are still required for downloaded apps to pass macOS Gatekeeper. Signing credentials still need to be configured before the first Homebrew release; meanwhile, you can [build from source](#build-from-source). See [release setup](docs/releases.md).
 
 ### Add your iPad or iPhone
 
@@ -83,7 +95,7 @@ For browser development, run `npm run dev` and open `http://localhost:4310`. For
 
 Whiteboard uses [Semantic Versioning](https://semver.org/) and starts at **0.1.0**. The app is in early development, so interfaces and behaviour may change before 1.0.
 
-`npm run version:bump -- patch` updates the npm, Tauri, and Rust manifests together. CI checks that they agree and that release tags match. Push a tag such as `v0.1.1` to build both Mac architectures and publish their DMGs, ZIPs, and checksums after the tests pass. See [the release guide](docs/releases.md).
+`npm run version:bump -- patch` updates the npm, Tauri, and Rust manifests together. CI checks that they agree and that release tags match. Push a tag such as `v0.1.1` to build both Mac architectures and publish notarized app archives, checksums, and Homebrew metadata after the checks pass. The tap proposes a version update for your review; merge it to make that version available through Homebrew. See [the release guide](docs/releases.md).
 
 ## Contributing
 

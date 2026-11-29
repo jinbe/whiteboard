@@ -4,13 +4,30 @@ Local whiteboards for a laptop, iPad, and iPhone. The laptop runs the server and
 
 ## Mac app
 
-The Tauri wrapper is a normal macOS application. Launch **Whiteboard.app** from `~/Applications`. It starts the bundled local server automatically; Node.js, the project directory, and a Terminal window are not needed to run the installed app. iPad/iPhone connections continue to use the address under **Connect a device**.
+The Tauri wrapper is a normal macOS application. Launch **Whiteboard.app** from Applications when installed with Homebrew, or from `~/Applications` for an existing manual build. It starts the bundled local server automatically; Node.js, the project directory, and a Terminal window are not needed to run the installed app. iPad/iPhone connections continue to use the address under **Connect a device**.
 
 Closing the window keeps the server running for your other devices. Click the Dock icon to reopen it. Use **Whiteboard → Quit Whiteboard** (Command-Q) to stop the app and its server.
 
 Existing project data is copied on first launch to `~/Library/Application Support/local.steve.whiteboard/data`. The original project copy is retained. Subsequent desktop and command-line launches use the Application Support copy. The app never writes boards into its own application bundle. Logs are under `~/Library/Logs/local.steve.whiteboard/server.log`.
 
 Native menus provide board switching, new boards, export, undo/redo, copy/paste, and select all. Exports download to the Downloads folder, using a new filename if one already exists.
+
+## Homebrew installation and updates
+
+The [Homebrew tap](https://github.com/sirsjg/homebrew-whiteboard) is prepared, pending the first signed and notarized release. The old v0.1.0 installer downloads have been withdrawn. Once the cask is published, install it with:
+
+```sh
+brew install --cask sirsjg/whiteboard/whiteboard
+```
+
+Quit Whiteboard before upgrading:
+
+```sh
+brew update
+brew upgrade --cask sirsjg/whiteboard/whiteboard
+```
+
+Homebrew selects the native Mac build and installs it in Applications. It does not bypass Gatekeeper or add an automatic updater inside the app. Remove an old manual app copy before switching, while keeping your Application Support data. `brew uninstall --cask sirsjg/whiteboard/whiteboard` removes the app and preserves saved boards.
 
 ## Start from the project
 

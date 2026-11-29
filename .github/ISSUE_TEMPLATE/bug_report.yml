@@ -1,0 +1,26 @@
+name: Bug report
+description: Help improve Whiteboard with a reproducible example.
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What happened?
+      description: Describe what you expected and what you saw. Please remove private board content.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Whiteboard version and macOS version
+      placeholder: Whiteboard 0.1.0, macOS 15.7, Apple Silicon
+  - type: textarea
+    id: devices
+    attributes:
+      label: Other devices or screenshots
+      description: Include the iPad/iPhone and browser version if relevant. Use sample data in screenshots.

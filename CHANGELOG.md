@@ -1,0 +1,17 @@
+# Changelog
+
+Whiteboard follows Semantic Versioning. Version 0.x is early development.
+
+## 0.1.0 — 2026-11-29
+
+First public release.
+
+- Native Tauri Mac app with a bundled local server and Node.js runtime.
+- Saved whiteboards, named sections, text, sticky notes, and image/file attachments.
+- Drawing, highlighting, six ink colours, lasso selection, copy, move, resize, undo, and redo.
+- Live sync with an iPad or iPhone on the same network, with Pencil and touch controls.
+- Local handwriting recognition through Apple Vision and an optional installed Ollama vision model.
+- PNG export and portable JSON backups with attachments.
+- Layers app icon on a white background.
+- CI checks, native Apple Silicon and Intel builds, versioned downloads, and checksums.
+- MIT licensing for the app and source, with end-user and third-party notices.

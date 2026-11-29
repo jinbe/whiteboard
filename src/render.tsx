@@ -1,0 +1,220 @@
+import { memo } from "react";
+import { FileText } from "lucide-react";
+import type { BoardNode } from "./model";
+import { pathOf, boundsOf } from "./geometry";
+export const NodeView = memo(function NodeView({ node }: { node: BoardNode }) {
+  return (
+    <g transform={`translate(${node.x} ${node.y})`} data-node={node.id}>
+      {node.type === "stroke" && (
+        <path
+          d={pathOf(node.points || [])}
+          fill="none"
+          stroke={node.color}
+          strokeWidth={node.width}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          opacity={node.width >= 14 ? 0.32 : 1}
+        />
+      )}
+      {node.type === "frame" && (
+        <>
+          <rect
+            width={node.w}
+            height={node.h}
+            rx="12"
+            fill={node.color}
+            fillOpacity=".025"
+            stroke={node.color}
+            strokeOpacity=".28"
+            strokeWidth="1.5"
+          />
+          <text x="18" y="27" fill={node.color} fontSize="15" fontWeight="600">
+            {node.text || "Untitled section"}
+          </text>
+        </>
+      )}
+      {node.type === "image" && (
+        <>
+          <rect width={node.w} height={node.h} rx="4" fill="#f3f4f3" />
+          <image
+            href={node.url}
+            width={node.w}
+            height={node.h}
+            preserveAspectRatio="none"
+          />
+        </>
+      )}
+      {(node.type === "text" || node.type === "note") && (
+        <>
+          {node.type === "note" && (
+            <>
+              <rect
+                x="0"
+                y="3"
+                width={node.w}
+                height={node.h}
+                rx="5"
+                fill="#000000"
+                opacity=".06"
+              />
+              <rect width={node.w} height={node.h} rx="5" fill={node.color} />
+            </>
+          )}
+          <text
+            x={node.type === "note" ? 20 : 0}
+            y={node.type === "note" ? 20 : 0}
+            dominantBaseline="text-before-edge"
+            fill={node.type === "note" ? "#343931" : node.color}
+            fontSize={node.fontSize || 22}
+            fontFamily="Inter, system-ui, sans-serif"
+          >
+            {wrapText(
+              node.text || "",
+              node.w - (node.type === "note" ? 40 : 0),
+              node.fontSize || 22,
+            ).map((line, i) => (
+              <tspan
+                key={i}
+                x={node.type === "note" ? 20 : 0}
+                dy={i ? (node.fontSize || 22) * 1.4 : 0}
+              >
+                {line || "\u00a0"}
+              </tspan>
+            ))}
+          </text>
+        </>
+      )}
+      {node.type === "file" && (
+        <>
+          <rect
+            width={node.w}
+            height={node.h}
+            rx="10"
+            fill="white"
+            stroke="#dedfdb"
+          />
+          <foreignObject x="16" y="19" width="26" height="30">
+            <FileText size={25} color="#64756b" />
+          </foreignObject>
+          <text x="55" y="29" fill="#303c34" fontSize="14" fontWeight="500">
+            {(node.name || "File").slice(0, 27)}
+          </text>
+          <text x="55" y="49" fill="#92978f" fontSize="12">
+            Double-click to open
+          </text>
+        </>
+      )}
+    </g>
+  );
+});
+export function wrapText(text: string, width: number, fontSize: number) {
+  const lines: string[] = [],
+    max = Math.max(3, Math.floor(width / (fontSize * 0.55)));
+  for (const paragraph of text.split("\n")) {
+    if (!paragraph) {
+      lines.push("");
+      continue;
+    }
+    let line = "";
+    for (const word of paragraph.split(" ")) {
+      if (line && line.length + word.length + 1 > max) {
+        lines.push(line);
+        line = "";
+      }
+      if (word.length > max) {
+        if (line) {
+          lines.push(line);
+          line = "";
+        }
+        for (let i = 0; i < word.length; i += max) {
+          const piece = word.slice(i, i + max);
+          if (piece.length === max) lines.push(piece);
+          else line = piece;
+        }
+      } else line += (line ? " " : "") + word;
+    }
+    if (line) lines.push(line);
+  }
+  return lines;
+}
+export async function rasterize(
+  nodes: BoardNode[],
+  padding = 24,
+  background = "#ffffff",
+) {
+  const bounds = boundsOf(nodes);
+  if (!bounds) throw new Error("Add something to the board first.");
+  const b = {
+    x: bounds.x - padding,
+    y: bounds.y - padding,
+    w: bounds.w + padding * 2,
+    h: bounds.h + padding * 2,
+  };
+  const scale = Math.min(
+    2,
+    8000 / Math.max(b.w, b.h),
+    Math.sqrt(25e6 / (b.w * b.h)),
+  );
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.ceil(b.w * scale));
+  canvas.height = Math.max(1, Math.ceil(b.h * scale));
+  const ctx = canvas.getContext("2d")!;
+  ctx.fillStyle = background;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.scale(scale, scale);
+  ctx.translate(-b.x, -b.y);
+  const ordered = [
+    ...nodes.filter((n) => n.type === "frame"),
+    ...nodes.filter((n) => n.type !== "frame"),
+  ];
+  for (const n of ordered) {
+    ctx.save();
+    ctx.translate(n.x, n.y);
+    if (n.type === "stroke") {
+      ctx.strokeStyle = n.color;
+      ctx.lineWidth = n.width;
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      ctx.globalAlpha = n.width >= 14 ? 0.32 : 1;
+      ctx.stroke(new Path2D(pathOf(n.points || [])));
+    } else if (n.type === "image") {
+      const image = new Image();
+      image.src = n.url!;
+      await image.decode();
+      ctx.drawImage(image, 0, 0, n.w, n.h);
+    } else {
+      if (n.type === "note") {
+        ctx.fillStyle = n.color;
+        ctx.fillRect(0, 0, n.w, n.h);
+      }
+      if (n.type === "frame") {
+        ctx.strokeStyle = n.color;
+        ctx.globalAlpha = 0.35;
+        ctx.strokeRect(0, 0, n.w, n.h);
+        ctx.globalAlpha = 1;
+      }
+      if (n.type === "file") {
+        ctx.strokeStyle = "#dedfdb";
+        ctx.strokeRect(0, 0, n.w, n.h);
+      }
+      const fontSize =
+        n.type === "frame" || n.type === "file" ? 15 : n.fontSize || 22;
+      ctx.font = `${fontSize}px system-ui`;
+      ctx.textBaseline = "top";
+      ctx.fillStyle = n.type === "note" ? "#343931" : n.color;
+      const offset =
+        n.type === "note" || n.type === "frame" || n.type === "file" ? 20 : 0;
+      wrapText(n.text || n.name || "", n.w - offset * 2, fontSize).forEach(
+        (line, i) => ctx.fillText(line, offset, offset + i * fontSize * 1.4),
+      );
+    }
+    ctx.restore();
+  }
+  const blob = await new Promise<Blob>((resolve, reject) =>
+    canvas.toBlob(
+      (b) => (b ? resolve(b) : reject(new Error("Could not render board."))),
+      "image/png",
+    ),
+  );
+  return { blob, bounds: b };
+}

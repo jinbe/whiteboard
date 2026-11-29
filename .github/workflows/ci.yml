@@ -1,0 +1,121 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+
+jobs:
+  checks:
+    name: Tests and version checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      prerelease: ${{ steps.version.outputs.prerelease }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Verify version
+        id: version
+        run: |
+          npm run version:check
+          node --input-type=module -e "import semver from 'semver'; import fs from 'node:fs'; const version=JSON.parse(fs.readFileSync('package.json','utf8')).version; fs.appendFileSync(process.env.GITHUB_OUTPUT, 'prerelease=' + Boolean(semver.prerelease(version)) + '\n');"
+      - run: npm test
+      - run: npm run build
+
+  macos:
+    name: macOS (${{ matrix.name }})
+    needs: checks
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Apple Silicon
+            runner: macos-15
+            arch: aarch64-apple-darwin
+          - name: Intel
+            runner: macos-15-intel
+            arch: x86_64-apple-darwin
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    env:
+      MACOSX_DEPLOYMENT_TARGET: "13.5"
+      CARGO_TERM_COLOR: always
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Set up Rust
+        run: |
+          rustup update stable --no-self-update
+          rustup default stable
+          rustc --version
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            src-tauri/target
+          key: ${{ runner.os }}-${{ runner.arch }}-cargo-${{ hashFiles('src-tauri/Cargo.lock', 'src-tauri/tauri.ci.conf.json') }}
+      - run: npm ci
+      - name: Confirm native architecture
+        env:
+          EXPECTED_TARGET: ${{ matrix.arch }}
+        run: |
+          test "$(rustc -vV | sed -n 's/^host: //p')" = "$EXPECTED_TARGET"
+      - name: Build app and DMG
+        run: npm run desktop:build -- --config src-tauri/tauri.ci.conf.json --bundles app,dmg
+      - name: Verify app signature
+        run: codesign --verify --deep --strict --verbose=2 src-tauri/target/release/bundle/macos/Whiteboard.app
+      - name: Smoke-test packaged server
+        run: npm run desktop:test
+      - name: Package downloads and checksums
+        run: npm run desktop:package
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: Whiteboard-${{ matrix.arch }}
+          path: release-assets/*
+          if-no-files-found: error
+          retention-days: 14
+
+  release:
+    name: Publish versioned downloads
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [checks, macos]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: Whiteboard-*
+          path: release-assets
+          merge-multiple: true
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.ref_name }}
+          IS_PRERELEASE: ${{ needs.checks.outputs.prerelease }}
+        shell: bash
+        run: |
+          args=(--verify-tag --title "Whiteboard $RELEASE_TAG" --generate-notes)
+          if [[ "$IS_PRERELEASE" == "true" ]]; then args+=(--prerelease); fi
+          gh release create "$RELEASE_TAG" "${args[@]}" release-assets/*

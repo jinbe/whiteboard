@@ -17,7 +17,9 @@
     "version:check": "node scripts/version.mjs check",
     "version:bump": "node scripts/version.mjs bump",
     "icons:generate": "node scripts/generate-icons.mjs",
-    "desktop:package": "node scripts/package-desktop.mjs"
+    "desktop:package": "node scripts/package-desktop.mjs",
+    "desktop:sign": "node scripts/sign-desktop.mjs",
+    "desktop:notarize": "node scripts/notarize-desktop.mjs"
   },
   "dependencies": {
     "express": "^5.1.0",

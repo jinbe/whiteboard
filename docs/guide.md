@@ -100,7 +100,7 @@ npm run desktop:build
 npm run desktop:test
 ```
 
-The built app is `src-tauri/target/release/bundle/macos/Whiteboard.app`. Copy it to `~/Applications`. `npm run desktop:dev` runs the wrapper from source. The bundled Node runtime is copied from the Node installation used to build; the build checks that its library dependencies are macOS system libraries. The app currently targets the build Mac's architecture. This local build is not notarized for distribution.
+The built app is `src-tauri/target/release/bundle/macos/Whiteboard.app`. Copy it to `~/Applications`. `npm run desktop:dev` runs the wrapper from source. The bundled Node runtime is copied from the Node installation used to build; the build checks that its library dependencies are macOS system libraries. The app currently targets the build Mac's architecture. This default local build is ad-hoc signed. For Developer ID signing and notarization, follow the [release signing instructions](releases.md#signing-and-installation).
 
 The wrapper reuses an already running compatible Whiteboard server instead of starting a duplicate. It stops only a server it started. The backend also detects when its wrapper process has exited, so a forced quit does not leave it running indefinitely.
 

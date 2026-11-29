@@ -57,7 +57,7 @@ Your boards save on your Mac. There is no account to create, subscription to man
 3. Open the DMG and drag **Whiteboard.app** into Applications.
 4. Launch Whiteboard and start drawing. Boards save automatically.
 
-Releases also include ZIP archives and SHA-256 checksums. Builds are locally signed, but are not Apple Developer ID signed or notarized. macOS may require you to use **Open Anyway** in Privacy & Security on first launch. Only download builds from this repository's releases. See [installation notes](docs/guide.md#mac-app) for details.
+Releases also include ZIP archives and SHA-256 checksums. The initial **v0.1.0** builds use ad-hoc signing and are not Apple-notarized; macOS may require **Open Anyway** in Privacy & Security on first launch. The release pipeline now supports Developer ID signing and Apple notarization once its credentials are configured. Only download builds from this repository's releases. See [installation notes](docs/guide.md#mac-app) for details.
 
 ### Add your iPad or iPhone
 

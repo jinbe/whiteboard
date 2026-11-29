@@ -51,7 +51,8 @@ jobs:
             runner: macos-15-intel
             arch: x86_64-apple-darwin
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 45
+    timeout-minutes: 60
+    environment: ${{ startsWith(github.ref, 'refs/tags/v') && 'macos-release' || 'macos-build' }}
     env:
       MACOSX_DEPLOYMENT_TARGET: "13.5"
       CARGO_TERM_COLOR: always
@@ -81,10 +82,25 @@ jobs:
           test "$(rustc -vV | sed -n 's/^host: //p')" = "$EXPECTED_TARGET"
       - name: Build app and DMG
         run: npm run desktop:build -- --config src-tauri/tauri.ci.conf.json --bundles app,dmg
+      - name: Import release signing credentials
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_API_PRIVATE_KEY: ${{ secrets.APPLE_API_PRIVATE_KEY }}
+          APPLE_API_KEY: ${{ secrets.APPLE_API_KEY }}
+          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+        run: node scripts/import-apple-signing.mjs
+      - name: Sign release app and helpers
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: npm run desktop:sign
       - name: Verify app signature
         run: codesign --verify --deep --strict --verbose=2 src-tauri/target/release/bundle/macos/Whiteboard.app
       - name: Smoke-test packaged server
         run: npm run desktop:test
+      - name: Notarize and staple release app and DMG
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: npm run desktop:notarize
       - name: Package downloads and checksums
         run: npm run desktop:package
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -93,6 +109,13 @@ jobs:
           path: release-assets/*
           if-no-files-found: error
           retention-days: 14
+
+      - name: Remove temporary signing keychain
+        if: always()
+        run: |
+          if [[ -f "$RUNNER_TEMP/whiteboard-signing.keychain-db" ]]; then
+            security delete-keychain "$RUNNER_TEMP/whiteboard-signing.keychain-db"
+          fi
 
   release:
     name: Publish versioned downloads

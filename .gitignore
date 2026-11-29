@@ -13,3 +13,9 @@ release-assets/
 .env
 .env.*
 src-tauri/gen/
+
+# Apple signing credentials must never be committed.
+*.p12
+*.p8
+*.keychain
+*.keychain-db

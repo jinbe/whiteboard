@@ -10,22 +10,46 @@ const listener = createServer();
 await new Promise((r) => listener.listen(0, "127.0.0.1", r));
 const port = listener.address().port;
 await new Promise((r) => listener.close(r));
-const triple = execFileSync("rustc", ["-vV"], { encoding: "utf8" }).match(
-  /^host: (.+)$/m,
-)[1];
+const bundle = path.resolve(
+  "src-tauri/target/release/bundle/macos/Whiteboard.app/Contents",
+);
+const runtime = path.join(bundle, "Resources/runtime");
 let child, socket;
 try {
-  await fs.cp("dist", path.join(root, "dist"), { recursive: true });
+  await fs.cp(path.join(runtime, "dist"), path.join(root, "dist"), {
+    recursive: true,
+  });
   await fs.mkdir(path.join(root, "native"));
-  await fs.copyFile("native/recognize", path.join(root, "native/recognize"));
+  await fs.copyFile(
+    path.join(runtime, "native/recognize"),
+    path.join(root, "native/recognize"),
+  );
   await fs.chmod(path.join(root, "native/recognize"), 0o755);
   await fs.copyFile(
-    "desktop-runtime/server.mjs",
+    path.join(runtime, "server.mjs"),
     path.join(root, "server.mjs"),
+  );
+  // Exercise the signed Vision executable, not just its presence on disk.
+  const blank = path.join(root, "blank.png");
+  await fs.writeFile(
+    blank,
+    Buffer.from(
+      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Wl6cSAAAAAASUVORK5CYII=",
+      "base64",
+    ),
+  );
+  execFileSync("sips", ["-z", "64", "64", blank], { stdio: "ignore" });
+  assert.deepEqual(
+    JSON.parse(
+      execFileSync(path.join(root, "native/recognize"), [blank], {
+        encoding: "utf8",
+      }),
+    ),
+    [],
   );
   const output = [];
   child = spawn(
-    path.resolve("src-tauri/binaries/whiteboard-node-" + triple),
+    path.join(bundle, "MacOS/whiteboard-node"),
     [path.join(root, "server.mjs")],
     {
       cwd: root,
@@ -101,7 +125,7 @@ try {
     "Saved from packaged runtime",
   );
   console.log(
-    "Bundled runtime passed: starts without node_modules, serves the UI, finds Apple Vision, syncs and saves changes.",
+    "Bundled runtime passed: starts without node_modules, serves the UI, runs Apple Vision, syncs and saves changes.",
   );
 } finally {
   socket?.terminate();

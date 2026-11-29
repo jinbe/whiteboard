@@ -29,9 +29,9 @@ Whiteboard is a simple place to draw, paste images, make notes, and organise pro
 
 Your boards save on your Mac. There is no account to create, subscription to manage, or cloud service to set up.
 
-[![Whiteboard with a single green squiggle, with an iPhone inset at the bottom right showing the same drawing](docs/screenshots/sync.png)](docs/screenshots/sync.png)
+[![A green squiggle drawn on Whiteboard appears live on the iPhone inset at the bottom right](docs/screenshots/sync.gif)](docs/screenshots/sync.png)
 
-<p align="center"><sub>The same board on Mac and iPhone, synced over the local network.</sub></p>
+<p align="center"><sub>Live drawing on the same board, synced over the local network. <a href="docs/screenshots/sync.png">View still image</a>.</sub></p>
 
 ## What you can do
 
@@ -42,13 +42,6 @@ Your boards save on your Mac. There is no account to create, subscription to man
 - **Use another screen** by scanning the connection QR code on an iPad or iPhone on the same Wi-Fi.
 - **Turn handwriting into text** with local recognition. Keep it manual or enable Auto text; Undo restores the original ink.
 - **Take your work with you** as a PNG or an editable backup containing its images and attachments.
-
-<table>
-  <tr>
-    <td width="50%"><img src="docs/screenshots/boards.png" alt="Whiteboard picker with saved sample boards" /><br/><sub><b>Separate boards</b> — search, create, and switch between projects.</sub></td>
-    <td width="50%"><img src="docs/screenshots/selection.png" alt="A selected note with move, resize, duplicate and colour controls" /><br/><sub><b>Work with objects</b> — select, move, resize, duplicate, and recolour.</sub></td>
-  </tr>
-</table>
 
 ## Get started
 

@@ -12,16 +12,16 @@ const triple = execFileSync("rustc", ["-vV"], { encoding: "utf8" }).match(
 if (!triple) throw new Error("Cannot determine the Rust target.");
 if (process.platform === "linux") {
   // Distro packages often link a shared libnode that the app would not ship.
-  const libraries = execFileSync("ldd", [process.execPath], {
-    encoding: "utf8",
-  })
-    .trim()
-    .split("\n");
+  const libraries = [
+    ...execFileSync("readelf", ["-d", process.execPath], {
+      encoding: "utf8",
+    }).matchAll(/\(NEEDED\).*\[(.+)\]/g),
+  ].map((match) => match[1]);
   if (
     libraries.some(
-      (line) =>
-        !/^\s*(linux-vdso|\/lib.*ld-linux|lib(c|m|dl|pthread|rt|stdc\+\+|gcc_s)\.so)/.test(
-          line,
+      (name) =>
+        !/^(ld-linux.*|lib(c|m|dl|pthread|rt|stdc\+\+|gcc_s)\.so(\.\d+)*)$/.test(
+          name,
         ),
     )
   )

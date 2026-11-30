@@ -8,7 +8,7 @@
 
 <p align="center">
   <a href="https://github.com/sirsjg/whiteboard/actions/workflows/ci.yml"><img src="https://github.com/sirsjg/whiteboard/actions/workflows/ci.yml/badge.svg" alt="Build status" /></a>
-  <a href="https://github.com/sirsjg/homebrew-whiteboard"><img src="https://img.shields.io/badge/Homebrew-preparing-53685a?logo=homebrew&amp;logoColor=white" alt="Homebrew tap being prepared" /></a>
+  <a href="https://github.com/sirsjg/homebrew-whiteboard"><img src="https://img.shields.io/badge/Homebrew-install-53685a?logo=homebrew&amp;logoColor=white" alt="Install with Homebrew" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/github/license/sirsjg/whiteboard?color=53685a" alt="MIT license" /></a>
   <img src="https://img.shields.io/badge/macOS-13.5%2B-111827?logo=apple&logoColor=white" alt="macOS 13.5 or later" />
   <img src="https://img.shields.io/badge/Apple_Silicon_%2B_Intel-supported-53685a" alt="Apple Silicon and Intel builds" />
@@ -45,9 +45,7 @@ Your boards save on your Mac. There is no account to create, subscription to man
 
 ## Get started
 
-Installation is moving to the personal [Homebrew tap](https://github.com/sirsjg/homebrew-whiteboard). **The tap is prepared and waiting for the first signed, Apple-notarized release.** The original v0.1.0 installer downloads have been withdrawn.
-
-Once the first cask is published:
+Install the signed and Apple-notarized Mac app through the personal [Homebrew tap](https://github.com/sirsjg/homebrew-whiteboard):
 
 ```sh
 brew install --cask sirsjg/whiteboard/whiteboard
@@ -62,7 +60,7 @@ brew upgrade --cask sirsjg/whiteboard/whiteboard
 
 Homebrew chooses the Apple Silicon or Intel build and installs `Whiteboard.app` in Applications. Updating the app preserves your boards. If you have an old manual copy, quit it and move that app bundle to the Trash before switching; keep your Application Support data.
 
-Homebrew manages installation and version updates. Developer ID signing and Apple notarization are still required for downloaded apps to pass macOS Gatekeeper. Signing credentials still need to be configured before the first Homebrew release; meanwhile, you can [build from source](#build-from-source). See [release setup](docs/releases.md).
+Release builds are Developer ID signed and Apple-notarized. Homebrew checks the archive checksum before installation. The original v0.1.0 installer downloads were withdrawn; use the current Homebrew release. See [release setup](docs/releases.md).
 
 ### Add your iPad or iPhone
 
@@ -93,7 +91,7 @@ For browser development, run `npm run dev` and open `http://localhost:4310`. For
 
 ## Releases and versioning
 
-Whiteboard uses [Semantic Versioning](https://semver.org/) and starts at **0.1.0**. The app is in early development, so interfaces and behaviour may change before 1.0.
+Whiteboard uses [Semantic Versioning](https://semver.org/) and is currently **0.1.1**. The app is in early development, so interfaces and behaviour may change before 1.0.
 
 `npm run version:bump -- patch` updates the npm, Tauri, and Rust manifests together. CI checks that they agree and that release tags match. Push a tag such as `v0.1.1` to build both Mac architectures and publish notarized app archives, checksums, and Homebrew metadata after the checks pass. The tap proposes a version update for your review; merge it to make that version available through Homebrew. See [the release guide](docs/releases.md).
 

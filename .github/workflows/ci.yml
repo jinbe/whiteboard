@@ -74,14 +74,8 @@ jobs:
             ~/.cargo/git
             src-tauri/target
           key: ${{ runner.os }}-${{ runner.arch }}-cargo-${{ hashFiles('src-tauri/Cargo.lock', 'src-tauri/tauri.ci.conf.json') }}
+          restore-keys: ${{ runner.os }}-${{ runner.arch }}-cargo-
       - run: npm ci
-      - name: Confirm native architecture
-        env:
-          EXPECTED_TARGET: ${{ matrix.arch }}
-        run: |
-          test "$(rustc -vV | sed -n 's/^host: //p')" = "$EXPECTED_TARGET"
-      - name: Build app
-        run: npm run desktop:build -- --config src-tauri/tauri.ci.conf.json --bundles app
       - name: Import release signing credentials
         if: startsWith(github.ref, 'refs/tags/v')
         env:
@@ -91,6 +85,13 @@ jobs:
           APPLE_API_KEY: ${{ secrets.APPLE_API_KEY }}
           APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
         run: node scripts/import-apple-signing.mjs
+      - name: Confirm native architecture
+        env:
+          EXPECTED_TARGET: ${{ matrix.arch }}
+        run: |
+          test "$(rustc -vV | sed -n 's/^host: //p')" = "$EXPECTED_TARGET"
+      - name: Build app
+        run: npm run desktop:build -- --config src-tauri/tauri.ci.conf.json --bundles app
       - name: Sign release app and helpers
         if: startsWith(github.ref, 'refs/tags/v')
         run: npm run desktop:sign

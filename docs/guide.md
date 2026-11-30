@@ -14,7 +14,7 @@ Native menus provide board switching, new boards, export, undo/redo, copy/paste,
 
 ## Homebrew installation and updates
 
-The [Homebrew tap](https://github.com/sirsjg/homebrew-whiteboard) is prepared, pending the first signed and notarized release. The old v0.1.0 installer downloads have been withdrawn. Once the cask is published, install it with:
+Install the signed and notarized Mac app through the [Homebrew tap](https://github.com/sirsjg/homebrew-whiteboard):
 
 ```sh
 brew install --cask sirsjg/whiteboard/whiteboard

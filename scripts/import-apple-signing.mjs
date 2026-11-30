@@ -28,8 +28,11 @@ const keychain = path.join(
 const certificate = path.join(directory, "identity.p12");
 const key = path.join(directory, "notarization.p8");
 const password = randomBytes(32).toString("hex");
-const run = (command, args) =>
-  execFileSync(command, args, { stdio: ["ignore", "pipe", "pipe"] });
+let stage = "writing temporary credential files";
+const run = (command, args) => {
+  stage = `${command} ${args[0]}`;
+  return execFileSync(command, args, { stdio: ["ignore", "pipe", "pipe"] });
+};
 try {
   await fs.writeFile(
     certificate,
@@ -91,7 +94,7 @@ try {
 } catch {
   // execFileSync error objects include argv; never print credential-bearing arguments.
   throw new Error(
-    "Could not import Apple signing credentials. Check the release environment secrets.",
+    `Could not import Apple signing credentials during ${stage}. Check the release environment secrets.`,
   );
 } finally {
   await fs.rm(directory, { recursive: true, force: true });

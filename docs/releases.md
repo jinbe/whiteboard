@@ -6,7 +6,7 @@ The version is kept in `package.json`, `package-lock.json`, `src-tauri/tauri.con
 
 Use patch releases for fixes, minor releases for compatible features, and major releases for breaking changes. Before 1.0, minor releases may include breaking changes; describe them in the changelog. Explicit prereleases such as `0.2.0-beta.1` are supported and published as GitHub prereleases. The stable Homebrew tap ignores prereleases.
 
-The original v0.1.0 DMG and ZIP installer downloads have been withdrawn because they were ad-hoc signed and not notarized. The release tag and source history remain. The Homebrew tap is prepared but has no installable cask until the first stable notarized release is published.
+The original v0.1.0 DMG and ZIP installer downloads have been withdrawn because they were ad-hoc signed and not notarized. The release tag and source history remain. The Homebrew tap installs signed and notarized releases from v0.1.1 onward.
 
 ## Prepare a release
 
@@ -54,7 +54,7 @@ brew update
 brew upgrade --cask sirsjg/whiteboard/whiteboard
 ```
 
-The tap uses its own repository-scoped workflow token to propose updates. It needs no cross-repository token or Apple credentials. The initial tap intentionally has no placeholder cask. Until the first update is merged, installation is unavailable.
+The tap uses its own repository-scoped workflow token to propose updates. It needs no cross-repository token or Apple credentials. Cask updates become installable after the owner merges the version update.
 
 Quit Whiteboard before upgrading. Homebrew installs the app in Applications and tracks its version; saved boards stay in Application Support. The cask has no data-deleting `zap` step. Homebrew does not bypass Gatekeeper and does not add an automatic updater inside Whiteboard.
 

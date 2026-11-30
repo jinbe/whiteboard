@@ -62,6 +62,16 @@ Homebrew chooses the Apple Silicon or Intel build and installs `Whiteboard.app` 
 
 Release builds are Developer ID signed and Apple-notarized. Homebrew checks the archive checksum before installation. The original v0.1.0 installer downloads were withdrawn; use the current Homebrew release. See [release setup](docs/releases.md).
 
+### Linux
+
+Each release also includes a `.deb` package and an AppImage for x86_64 Linux on the [releases page](https://github.com/sirsjg/whiteboard/releases). They need WebKitGTK 4.1 (Ubuntu 22.04, Debian 12, Fedora 36 or later).
+
+```sh
+sudo apt install ./Whiteboard_0.1.1_amd64.deb
+```
+
+Boards save under `~/.local/share/local.steve.whiteboard/data`. Apple Vision is macOS only, so on Linux handwriting recognition uses a local Ollama vision model if you have one installed. Closing the window keeps device sync running; launch Whiteboard again to bring the window back, or use **Ctrl+Q** to quit.
+
 ### Add your iPad or iPhone
 
 Click **Connect a device** in the Mac app and scan the QR code. Both devices need to be on the same network, and the Mac must stay awake. In settings, enable **Pencil mode** to draw with Pencil and pan with a finger.
@@ -85,7 +95,7 @@ npm ci
 npm run desktop:build
 ```
 
-The app is written to `src-tauri/target/release/bundle/macos/Whiteboard.app`. Node.js and the recognition helper are bundled with it; end users do not need the development tools.
+On macOS the app is written to `src-tauri/target/release/bundle/macos/Whiteboard.app`. On Linux, install the [Tauri system libraries](https://v2.tauri.app/start/prerequisites/#linux) first; the `.deb` and AppImage are written under `src-tauri/target/release/bundle/`. Use an official Node.js build, not a distro package, because the app bundles the Node binary that runs the build. Node.js and the recognition helper are bundled with it; end users do not need the development tools.
 
 For browser development, run `npm run dev` and open `http://localhost:4310`. For the desktop wrapper, run `npm run desktop:dev`. See the [full guide](docs/guide.md) for controls, backups, and troubleshooting.
 

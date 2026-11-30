@@ -29,11 +29,12 @@ Replace the example tag with the version in the manifests. Never move a publishe
 The [Build workflow](../.github/workflows/ci.yml) runs on pushes to main, pull requests, version tags, and manual dispatch:
 
 - Linux validates versions, runs the tests, and builds the web UI.
+- An `ubuntu-22.04` runner builds the x86_64 `.deb` and AppImage, smoke-tests the bundled server from the `.deb` tree, and records `SHA256SUMS-linux-x86_64.txt`. Linux packages are not signed.
 - Native `macos-15` and `macos-15-intel` runners build the Apple Silicon and Intel apps. CI sets a macOS 13.5 deployment target for Rust and Swift.
 - Version tags sign the app, Node runtime, and Apple Vision helper with Developer ID and the hardened runtime. The actual bundled binaries are smoke-tested with temporary board storage, including executing Apple Vision and exercising WebSocket persistence.
 - Version tags submit the app to Apple, staple its notarization ticket, and require Gatekeeper acceptance. Packaging checks the expected Developer Team ID, timestamp, hardened runtime and stapled ticket again before recording a notarized build receipt.
 - Each architecture produces a versioned app ZIP, SHA-256 checksum, and build receipt as a workflow artifact. Branch/PR artifacts are development builds marked as not notarized.
-- A tag publishes a GitHub Release only after all checks and both native builds succeed. The final job verifies both receipts and ZIP checksums, then generates `whiteboard-homebrew.json`. The public release contains the two ZIPs, two checksum files, and that manifest. ZIPs are the transport Homebrew downloads; there is no separate DMG installer.
+- A tag publishes a GitHub Release only after all checks and both native builds succeed. The final job verifies both receipts and ZIP checksums, then generates `whiteboard-homebrew.json`. The public release contains the two ZIPs, the Linux `.deb` and AppImage, three checksum files, and that manifest. ZIPs are the transport Homebrew downloads; there is no separate DMG installer.
 
 Missing credentials, rejected notarization, a wrong signer, or mismatched checksums stop publication. Actions are pinned to commit hashes; Dependabot proposes updates. `GITHUB_TOKEN` has write access only in the release job. Signing secrets are scoped to the `macos-release` environment, which permits only version tags.
 

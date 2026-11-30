@@ -69,9 +69,9 @@ fn start_backend(app: &tauri::App, port: u16) -> Result<Option<Child>, Box<dyn s
     let (node, runtime, app_root) = if cfg!(debug_assertions) {
         let project = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("..");
         (
-            project.join(format!(
-                "src-tauri/binaries/whiteboard-node-{}-apple-darwin",
-                std::env::consts::ARCH
+            project.join(concat!(
+                "src-tauri/binaries/whiteboard-node-",
+                env!("WHITEBOARD_TARGET")
             )),
             project.join("desktop-runtime"),
             project,
@@ -190,7 +190,7 @@ fn run() -> tauri::Result<()> {
                 .on_navigation(move |url| url.host_str() == Some("localhost") && url.port_or_known_default() == Some(port))
                 .on_new_window(move |url, _| {
                     if url.scheme() == "http" && url.host_str() == Some("localhost") && url.port_or_known_default() == Some(port) && url.path().starts_with("/files/") {
-                        let _ = Command::new("/usr/bin/open").arg(url.as_str()).spawn();
+                        let _ = Command::new(if cfg!(target_os = "macos") { "/usr/bin/open" } else { "xdg-open" }).arg(url.as_str()).spawn();
                     }
                     NewWindowResponse::Deny
                 })
@@ -230,12 +230,20 @@ fn run() -> tauri::Result<()> {
 fn main() {
     if let Err(error) = run() {
         eprintln!("{error}");
-        let text = serde_json::to_string(&error.to_string()).unwrap();
-        let _ = Command::new("/usr/bin/osascript")
-            .args([
-                "-e",
-                &format!("display alert \"Whiteboard could not start\" message {text} as critical"),
-            ])
+        #[cfg(target_os = "macos")]
+        {
+            let text = serde_json::to_string(&error.to_string()).unwrap();
+            let _ = Command::new("/usr/bin/osascript")
+                .args([
+                    "-e",
+                    &format!("display alert \"Whiteboard could not start\" message {text} as critical"),
+                ])
+                .status();
+        }
+        #[cfg(not(target_os = "macos"))]
+        let _ = Command::new("zenity")
+            .args(["--error", "--title=Whiteboard could not start", "--text"])
+            .arg(error.to_string())
             .status();
     }
 }

@@ -4,24 +4,46 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { execFileSync } from "node:child_process";
 const root = fileURLToPath(new URL("../", import.meta.url));
-if (process.platform !== "darwin")
-  throw new Error("This desktop build currently targets macOS.");
+if (!["darwin", "linux"].includes(process.platform))
+  throw new Error("This desktop build targets macOS and Linux.");
 const triple = execFileSync("rustc", ["-vV"], { encoding: "utf8" }).match(
   /^host: (.+)$/m,
 )?.[1];
 if (!triple) throw new Error("Cannot determine the Rust target.");
-const libraries = execFileSync("otool", ["-L", process.execPath], {
-  encoding: "utf8",
-})
-  .trim()
-  .split("\n")
-  .slice(1);
-if (
-  libraries.some((line) => !/^\s*(\/usr\/lib\/|\/System\/Library\/)/.test(line))
-)
-  throw new Error(
-    "Node depends on external libraries. Use an official Node.js macOS installation for this build.",
-  );
+if (process.platform === "linux") {
+  // Distro packages often link a shared libnode that the app would not ship.
+  const libraries = execFileSync("ldd", [process.execPath], {
+    encoding: "utf8",
+  })
+    .trim()
+    .split("\n");
+  if (
+    libraries.some(
+      (line) =>
+        !/^\s*(linux-vdso|\/lib.*ld-linux|lib(c|m|dl|pthread|rt|stdc\+\+|gcc_s)\.so)/.test(
+          line,
+        ),
+    )
+  )
+    throw new Error(
+      "Node depends on external libraries. Use an official Node.js Linux build for this build.",
+    );
+} else {
+  const libraries = execFileSync("otool", ["-L", process.execPath], {
+    encoding: "utf8",
+  })
+    .trim()
+    .split("\n")
+    .slice(1);
+  if (
+    libraries.some(
+      (line) => !/^\s*(\/usr\/lib\/|\/System\/Library\/)/.test(line),
+    )
+  )
+    throw new Error(
+      "Node depends on external libraries. Use an official Node.js macOS installation for this build.",
+    );
+}
 await fs.mkdir(path.join(root, "src-tauri/binaries"), { recursive: true });
 await fs.mkdir(path.join(root, "desktop-runtime"), { recursive: true });
 const runtime = path.join(root, "src-tauri/binaries/whiteboard-node-" + triple);

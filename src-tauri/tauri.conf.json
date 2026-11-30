@@ -27,7 +27,6 @@
       "../dist/": "runtime/dist/",
       "../desktop-runtime/server.mjs": "runtime/server.mjs",
       "../desktop-runtime/build-info.json": "runtime/build-info.json",
-      "../native/recognize": "runtime/native/recognize",
       "../LICENSE": "runtime/LICENSE",
       "../EULA.md": "runtime/EULA.md",
       "../desktop-runtime/THIRD_PARTY_NOTICES.txt": "runtime/THIRD_PARTY_NOTICES.txt"

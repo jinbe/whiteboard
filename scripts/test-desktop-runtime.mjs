@@ -10,58 +10,70 @@ const listener = createServer();
 await new Promise((r) => listener.listen(0, "127.0.0.1", r));
 const port = listener.address().port;
 await new Promise((r) => listener.close(r));
-const bundle = path.resolve(
-  "src-tauri/target/release/bundle/macos/Whiteboard.app/Contents",
-);
-const runtime = path.join(bundle, "Resources/runtime");
+const mac = process.platform === "darwin";
+let node, runtime;
+if (mac) {
+  const bundle = path.resolve(
+    "src-tauri/target/release/bundle/macos/Whiteboard.app/Contents",
+  );
+  node = path.join(bundle, "MacOS/whiteboard-node");
+  runtime = path.join(bundle, "Resources/runtime");
+} else {
+  // Tauri leaves the unpacked .deb tree next to the package.
+  const debs = path.resolve("src-tauri/target/release/bundle/deb");
+  const [unpacked] = (await fs.readdir(debs, { withFileTypes: true })).filter(
+    (entry) => entry.isDirectory(),
+  );
+  const usr = path.join(debs, unpacked.name, "data/usr");
+  node = path.join(usr, "bin/whiteboard-node");
+  runtime = path.join(usr, "lib/Whiteboard/runtime");
+}
 let child, socket;
 try {
   await fs.cp(path.join(runtime, "dist"), path.join(root, "dist"), {
     recursive: true,
   });
-  await fs.mkdir(path.join(root, "native"));
-  await fs.copyFile(
-    path.join(runtime, "native/recognize"),
-    path.join(root, "native/recognize"),
-  );
-  await fs.chmod(path.join(root, "native/recognize"), 0o755);
   await fs.copyFile(
     path.join(runtime, "server.mjs"),
     path.join(root, "server.mjs"),
   );
   // Exercise the signed Vision executable, not just its presence on disk.
-  const blank = path.join(root, "blank.png");
-  await fs.writeFile(
-    blank,
-    Buffer.from(
-      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Wl6cSAAAAAASUVORK5CYII=",
-      "base64",
-    ),
-  );
-  execFileSync("sips", ["-z", "64", "64", blank], { stdio: "ignore" });
-  assert.deepEqual(
-    JSON.parse(
-      execFileSync(path.join(root, "native/recognize"), [blank], {
-        encoding: "utf8",
-      }),
-    ),
-    [],
-  );
+  if (mac) {
+    await fs.mkdir(path.join(root, "native"));
+    await fs.copyFile(
+      path.join(runtime, "native/recognize"),
+      path.join(root, "native/recognize"),
+    );
+    await fs.chmod(path.join(root, "native/recognize"), 0o755);
+    const blank = path.join(root, "blank.png");
+    await fs.writeFile(
+      blank,
+      Buffer.from(
+        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Wl6cSAAAAAASUVORK5CYII=",
+        "base64",
+      ),
+    );
+    execFileSync("sips", ["-z", "64", "64", blank], { stdio: "ignore" });
+    assert.deepEqual(
+      JSON.parse(
+        execFileSync(path.join(root, "native/recognize"), [blank], {
+          encoding: "utf8",
+        }),
+      ),
+      [],
+    );
+  }
   const output = [];
-  child = spawn(
-    path.join(bundle, "MacOS/whiteboard-node"),
-    [path.join(root, "server.mjs")],
-    {
-      cwd: root,
-      env: {
-        ...process.env,
-        WHITEBOARD_APP_ROOT: root,
-        DATA_DIR: path.join(root, "data"),
-        PORT: String(port),
-      },
-      stdio: ["ignore", "pipe", "pipe"],
+  child = spawn(node, [path.join(root, "server.mjs")], {
+    cwd: root,
+    env: {
+      ...process.env,
+      WHITEBOARD_APP_ROOT: root,
+      DATA_DIR: path.join(root, "data"),
+      PORT: String(port),
     },
-  );
+    stdio: ["ignore", "pipe", "pipe"],
+  });
   child.stdout.on("data", (chunk) => output.push(chunk.toString()));
   child.stderr.on("data", (chunk) => output.push(chunk.toString()));
   const deadline = Date.now() + 10000;
@@ -81,7 +93,7 @@ try {
   assert.equal((await fetch(`http://localhost:${port}`)).status, 200);
   assert.equal(
     (await (await fetch(`http://localhost:${port}/api/info`)).json()).ocrApple,
-    true,
+    mac,
   );
   socket = new WebSocket(`ws://localhost:${port}/sync`);
   await new Promise((resolve, reject) => {
@@ -125,7 +137,7 @@ try {
     "Saved from packaged runtime",
   );
   console.log(
-    "Bundled runtime passed: starts without node_modules, serves the UI, runs Apple Vision, syncs and saves changes.",
+    `Bundled runtime passed: starts without node_modules, serves the UI${mac ? ", runs Apple Vision" : ""}, syncs and saves changes.`,
   );
 } finally {
   socket?.terminate();
